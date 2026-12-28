@@ -1,4 +1,4 @@
-name: Build APK HookLens
+name: Build APK & Deploy HookLens Web
 
 on:
   push:
@@ -7,17 +7,25 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: build-apk-${{ github.ref }}
+  group: build-and-deploy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-debug-apk:
-    name: Build HookLens APK
+    name: Build APK & Publish Release
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      version_name: ${{ steps.meta.outputs.version_name }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      apk_size: ${{ steps.meta.outputs.apk_size }}
+      updated_at: ${{ steps.meta.outputs.updated_at }}
+      commit_msg: ${{ steps.meta.outputs.commit_msg }}
 
     steps:
       - name: Checkout repository
@@ -59,10 +67,26 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
-      - name: Rename APK for easy download
+      - name: Prepare APK and release metadata
+        id: meta
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           mkdir -p dist-apk
           cp app/build/outputs/apk/debug/app-debug.apk dist-apk/HookLens-debug.apk
+          VERSION_NAME=$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/')
+          VERSION_CODE=$(grep -oE 'versionCode\s*=\s*[0-9]+' app/build.gradle.kts | head -n1 | sed -E 's/.*=\s*([0-9]+)/\1/')
+          VERSION_NAME=${VERSION_NAME:-1.0}
+          VERSION_CODE=${VERSION_CODE:-1}
+          BYTES=$(wc -c < dist-apk/HookLens-debug.apk)
+          MB=$(python3 -c "print(f'~{max(1, round($BYTES / 1048576, 1))} MB')")
+          NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          SAFE_MSG=$(printf '%s' "${COMMIT_MSG:-Pembaruan otomatis HookLens}" | head -n1 | cut -c1-160)
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$MB" >> "$GITHUB_OUTPUT"
+          echo "updated_at=$NOW" >> "$GITHUB_OUTPUT"
+          echo "commit_msg=$SAFE_MSG" >> "$GITHUB_OUTPUT"
           ls -lh dist-apk/HookLens-debug.apk
 
       - name: Upload APK artifact
@@ -72,3 +96,66 @@ jobs:
           path: dist-apk/HookLens-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish latest GitHub Release with direct APK link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: HookLens v${{ steps.meta.outputs.version_name }} (Build ${{ steps.meta.outputs.version_code }})
+          body: |
+            Rilis otomatis HookLens.
+            - Versi: v${{ steps.meta.outputs.version_name }} (Build ${{ steps.meta.outputs.version_code }})
+            - Ukuran APK: ${{ steps.meta.outputs.apk_size }}
+            - Perubahan: ${{ steps.meta.outputs.commit_msg }}
+          files: dist-apk/HookLens-debug.apk
+          make_latest: true
+
+  deploy-web:
+    name: Deploy HookLens Website to GitHub Pages
+    needs: build-debug-apk
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate live web/version.json
+        env:
+          VERSION_NAME: ${{ needs.build-debug-apk.outputs.version_name }}
+          VERSION_CODE: ${{ needs.build-debug-apk.outputs.version_code }}
+          APK_SIZE: ${{ needs.build-debug-apk.outputs.apk_size }}
+          UPDATED_AT: ${{ needs.build-debug-apk.outputs.updated_at }}
+          COMMIT_MSG: ${{ needs.build-debug-apk.outputs.commit_msg }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          repo = os.environ["REPO"]
+          payload = {
+              "appName": "HookLens",
+              "versionName": os.environ["VERSION_NAME"] or "1.0",
+              "versionCode": int(os.environ["VERSION_CODE"] or "1"),
+              "minAndroid": "Android 7.0 (API 24)",
+              "apkSize": os.environ["APK_SIZE"] or "~20 MB",
+              "apkUrl": f"https://github.com/{repo}/releases/latest/download/HookLens-debug.apk",
+              "releaseNotes": os.environ["COMMIT_MSG"] or "Pembaruan otomatis HookLens.",
+              "commitSha": os.environ["SHA"][:7],
+              "updatedAt": os.environ["UPDATED_AT"],
+          }
+          with open("web/version.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, ensure_ascii=False, indent=2)
+          print("Generated web/version.json:", payload)
+          PY
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

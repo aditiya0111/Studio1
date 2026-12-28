@@ -1,0 +1,11 @@
+{
+  "appName": "HookLens",
+  "versionName": "1.0",
+  "versionCode": 1,
+  "minAndroid": "Android 7.0 (API 24)",
+  "apkSize": "~20 MB",
+  "apkUrl": "https://github.com/aditiya0111/Studio1/releases/latest/download/HookLens-debug.apk",
+  "releaseNotes": "Rilis perdana HookLens: analisa foto produk affiliate, Hook, Masalah & Solusi, CTR, video demo real-time, ekspor audio MP3, login Google per akun, API key pribadi terenkripsi, dan auto-update.",
+  "commitSha": "initial",
+  "updatedAt": "2026-12-28T00:00:00Z"
+}

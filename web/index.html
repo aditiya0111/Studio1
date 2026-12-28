@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HookLens — Analisa Foto Produk Affiliate & Download APK</title>
+  <meta
+    name="description"
+    content="HookLens membantu kreator affiliate menganalisa foto produk menjadi Hook, Masalah & Solusi, CTR, video demo real-time, dan audio MP3. Tersinkron dengan akun Google."
+  />
+  <link rel="icon" type="image/jpeg" href="assets/ic_hooklens_fg.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top">
+        <img class="brand-icon" src="assets/ic_hooklens_fg.jpg" alt="Logo HookLens" />
+        <div>
+          <span class="brand-name">HookLens</span>
+          <span class="brand-sub">Affiliate Studio</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#sync">Sync Akun</a>
+        <a href="#fitur">Fitur</a>
+        <a href="#pro">Paket Pro</a>
+        <a href="#info">Info &amp; Update</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="nav-auth-btn" class="btn btn-outline btn-sm" type="button">
+          Masuk Google
+        </button>
+        <a id="nav-download-btn" class="btn btn-primary btn-sm hide-mobile" href="https://github.com/aditiya0111/Studio1/releases/latest/download/HookLens-debug.apk">
+          Download APK
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div id="hero-version-pill" class="pill">
+            <span class="dot"></span>
+            <span id="hero-version-text">Versi 1.0 • Build 1 • Auto-Update</span>
+          </div>
+
+          <h1>
+            Analisa Foto Produk Affiliate Jadi <span class="accent-lime">Siap Closing</span>
+          </h1>
+
+          <p class="hero-desc">
+            Unggah 1 foto produk di aplikasi HookLens, dapatkan skor visual, 3 Hook tajam,
+            Masalah &amp; Solusi, strategi CTR, video demo real-time 9:16, dan audio voiceover
+            khusus MP3 — semuanya tersinkron otomatis dengan akun Google Anda.
+          </p>
+
+          <div class="hero-ctas">
+            <a
+              id="hero-download-btn"
+              class="btn btn-primary"
+              href="https://github.com/aditiya0111/Studio1/releases/latest/download/HookLens-debug.apk"
+            >
+              Download APK Gratis
+            </a>
+            <button id="hero-google-btn" class="btn btn-outline" type="button">
+              Masuk dengan Google
+            </button>
+          </div>
+
+          <div class="hero-meta">
+            <span id="hero-android-meta">Android 7.0+</span>
+            <span id="hero-size-meta">Ukuran ringkas ~20 MB</span>
+            <span>Hanya unduh audio MP3</span>
+            <span>API Key pribadi terenkripsi</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <img src="assets/img_auth_hero.jpg" alt="Studio foto produk affiliate HookLens" />
+          <div class="hero-overlay-card">
+            <div>
+              <strong>HookLens Android App</strong>
+              <span id="hero-update-date">Rilis terbaru otomatis tersinkron dari GitHub</span>
+            </div>
+            <span class="pill pill-mint" id="hero-build-badge">v1.0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Google Sign-In Sync Dashboard -->
+    <section id="sync" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="pill pill-cyan">Sinkronisasi Cloud Real-Time</span>
+          <h2>Akun Google &amp; Riwayat Analisa Anda</h2>
+          <p>
+            Login dengan akun Google yang sama seperti di APK HookLens untuk melihat sisa kuota
+            harian dan menyalin hasil analisa langsung dari browser.
+          </p>
+        </div>
+
+        <div id="sync-signed-out" class="sync-card">
+          <div class="sync-header">
+            <div>
+              <h3>Belum Login ke Akun Google</h3>
+              <p class="muted" style="color: var(--text-muted); margin-top: 6px;">
+                Data kuota dan riwayat analisa dari APK HookLens otomatis muncul di sini begitu Anda login.
+              </p>
+            </div>
+            <button id="sync-login-btn" class="btn btn-primary" type="button">
+              Masuk dengan Google
+            </button>
+          </div>
+          <div id="auth-notice" class="notice hidden"></div>
+        </div>
+
+        <div id="sync-signed-in" class="sync-card hidden">
+          <div class="sync-header">
+            <div class="user-badge">
+              <img id="user-avatar-img" class="user-avatar hidden" alt="Foto profil Google" />
+              <div id="user-avatar-fallback" class="user-avatar user-avatar-fallback">U</div>
+              <div>
+                <h3 id="user-name">Kreator Affiliate</h3>
+                <p id="user-email" style="color: var(--text-muted); font-size: 0.88rem;"></p>
+              </div>
+            </div>
+            <button id="signout-btn" class="btn btn-ghost btn-sm" type="button">
+              Keluar
+            </button>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-box">
+              <span class="stat-label">Sisa Kuota Hari Ini</span>
+              <div id="stat-remaining" class="stat-value">5 / 5</div>
+              <div class="progress-track">
+                <div id="quota-progress" class="progress-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Terpakai Hari Ini</span>
+              <div id="stat-used" class="stat-value cyan">0</div>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">Reset otomatis setiap hari</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Total Analisa</span>
+              <div id="stat-total" class="stat-value mint">0</div>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">Tersimpan aman di akun Google</span>
+            </div>
+          </div>
+
+          <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <h3>Riwayat Analisa Tersinkron</h3>
+            <span id="history-count" class="pill pill-cyan">0 item</span>
+          </div>
+
+          <div id="history-empty" class="release-notes-box hidden">
+            Belum ada riwayat analisa di akun ini. Buka aplikasi HookLens di HP, unggah foto produk, lalu hasil analisa akan langsung muncul di sini.
+          </div>
+          <div id="history-list" class="history-list"></div>
+          <div id="sync-error-notice" class="notice error hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="fitur" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="pill">Fungsi Utama</span>
+          <h2>Semua Alat Kreator Affiliate dalam Satu Aplikasi Ringan</h2>
+          <p>
+            Dirancang sederhana supaya mudah dipahami pemula, namun tetap lengkap untuk meningkatkan
+            klik dan konversi konten produk Anda.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="card">
+            <div class="feature-icon">AI</div>
+            <h3>Skor Efektivitas Visual</h3>
+            <p class="muted">
+              Analisa kualitas foto secara instan: skor Visual, Cahaya, Komposisi, dan Tingkat Kepercayaan pembeli.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon cyan">03</div>
+            <h3>Hook, Masalah &amp; Solusi</h3>
+            <p class="muted">
+              Otomatis meracik 3 kalimat Hook 3 detik pertama, masalah audiens yang relevan, dan solusi produk yang kuat.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon mint">CTR</div>
+            <h3>Headline &amp; Optimasi CTR</h3>
+            <p class="muted">
+              Rekomendasi potensi klik, teks overlay yang memancing klik, serta tombol CTA siap salin sekali ketuk.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon cyan">9:16</div>
+            <h3>Video Demo Real-Time</h3>
+            <p class="muted">
+              Pratinjau animasi demo produk vertikal 9:16 lengkap dengan perbandingan Foto Asli dan Cerahkan Produk.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon mint">MP3</div>
+            <h3>Unduh Khusus Audio MP3</h3>
+            <p class="muted">
+              Ekspor naskah voiceover menjadi file audio MP3 jernih tanpa perlu mengunduh file video besar.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon">KEY</div>
+            <h3>API Key Pribadi &amp; Auto-Update</h3>
+            <p class="muted">
+              Mendukung Gemini API key pribadi terenkripsi di perangkat (Android Keystore) serta pembaruan aplikasi otomatis.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing / Pro -->
+    <section id="pro" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="pill pill-mint">Pilihan Paket</span>
+          <h2>Mulai Gratis, Upgrade ke HookLens Pro Kapan Saja</h2>
+          <p>
+            Pilih paket sesuai kebutuhan produksi konten affiliate harian Anda.
+          </p>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="price-card">
+            <span class="pill pill-cyan" style="align-self: flex-start;">Gratis Selamanya</span>
+            <div class="price-amount">Rp 0 <span class="price-period">/ bulan</span></div>
+            <p style="color: var(--text-muted); font-size: 0.92rem;">
+              Cocok untuk mencoba dan membuat konten affiliate harian secara ringan.
+            </p>
+            <ul class="check-list">
+              <li><span class="check-mark">&#10003;</span><span>5 analisa foto produk per hari per akun Google</span></li>
+              <li><span class="check-mark">&#10003;</span><span>Skor visual, 3 Hook, Masalah, Solusi &amp; CTR</span></li>
+              <li><span class="check-mark">&#10003;</span><span>Pratinjau video demonstrasi real-time 9:16</span></li>
+              <li><span class="check-mark">&#10003;</span><span>Unduh voiceover format MP3</span></li>
+              <li><span class="check-mark">&#10003;</span><span>Sinkronisasi riwayat lewat akun Google</span></li>
+            </ul>
+            <a id="free-download-btn" class="btn btn-outline" href="https://github.com/aditiya0111/Studio1/releases/latest/download/HookLens-debug.apk">
+              Download Versi Gratis
+            </a>
+          </article>
+
+          <article class="price-card featured">
+            <span class="pill" style="align-self: flex-start;">Rekomendasi Kreator</span>
+            <div class="price-amount">Rp 49.000 <span class="price-period">/ bulan</span></div>
+            <p style="color: var(--text-muted); font-size: 0.92rem;">
+              Untuk kreator affiliate aktif dan tim toko yang butuh kuota lebih besar dan dukungan prioritas.
+            </p>
+            <ul class="check-list">
+              <li><span class="check-mark">&#10003;</span><span>Kuota analisa harian lebih tinggi (aktivasi terverifikasi)</span></li>
+              <li><span class="check-mark">&#10003;</span><span>Prioritas pembaruan fitur &amp; template Hook konversi tinggi</span></li>
+              <li><span class="check-mark">&#10003;</span><span>Akses awal rilis versi APK terbaru</span></li>
+              <li><span class="check-mark">&#10003;</span><span>Dukungan teknis langsung via email developer</span></li>
+              <li><span class="check-mark">&#10003;</span><span>Aktivasi aman terikat ke akun Google Anda</span></li>
+            </ul>
+            <button id="buy-pro-btn" class="btn btn-primary" type="button">
+              Beli / Aktivasi HookLens Pro
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- App Info & Auto-Update Changelog -->
+    <section id="info" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="pill pill-cyan">Informasi Aplikasi</span>
+          <h2>Spesifikasi APK &amp; Rilis Terbaru</h2>
+          <p>
+            Halaman ini otomatis diperbarui setiap kali pembaruan aplikasi dikirim ke GitHub.
+          </p>
+        </div>
+
+        <div class="info-grid">
+          <article class="card">
+            <h3>Detail Aplikasi</h3>
+            <div class="spec-list">
+              <div class="spec-item">
+                <span>Nama Aplikasi</span>
+                <strong>HookLens</strong>
+              </div>
+              <div class="spec-item">
+                <span>Versi Terbaru</span>
+                <strong id="spec-version">v1.0 (Build 1)</strong>
+              </div>
+              <div class="spec-item">
+                <span>Minimal Android</span>
+                <strong id="spec-android">Android 7.0 (API 24)</strong>
+              </div>
+              <div class="spec-item">
+                <span>Ukuran Unduhan</span>
+                <strong id="spec-size">~20 MB</strong>
+              </div>
+              <div class="spec-item">
+                <span>Terakhir Diperbarui</span>
+                <strong id="spec-updated">28 Des 2026</strong>
+              </div>
+              <div class="spec-item">
+                <span>Keamanan Key</span>
+                <strong>Android Keystore</strong>
+              </div>
+            </div>
+
+            <div class="release-notes-box">
+              <strong style="color: var(--text); display: block; margin-bottom: 4px;">Catatan Pembaruan Terbaru:</strong>
+              <span id="spec-notes">Memuat informasi rilis terbaru...</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Cara Instal APK di HP Android</h3>
+            <ol class="steps-list">
+              <li>Ketuk tombol <strong>Download APK Gratis</strong> di halaman ini untuk mengunduh file <code>HookLens-debug.apk</code>.</li>
+              <li>Buka file yang selesai diunduh melalui notifikasi atau aplikasi <strong>Files / Pengelola File</strong>.</li>
+              <li>Jika muncul izin pemasangan, aktifkan <strong>Izinkan dari sumber ini</strong>, lalu ketuk <strong>Instal</strong>.</li>
+              <li>Buka <strong>HookLens</strong>, login dengan <strong>Google</strong>, lalu pasang Gemini API key pribadi Anda untuk mulai menganalisa foto.</li>
+            </ol>
+
+            <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px;">
+              <a id="info-download-btn" class="btn btn-primary btn-sm" href="https://github.com/aditiya0111/Studio1/releases/latest/download/HookLens-debug.apk">
+                Download APK Terbaru
+              </a>
+              <a class="btn btn-outline btn-sm" href="https://github.com/aditiya0111/Studio1/releases" target="_blank" rel="noopener noreferrer">
+                Riwayat Rilis GitHub
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color: var(--text);">HookLens</strong> — Studio Analisa Foto Produk Affiliate
+      </div>
+      <div>
+        Kontak &amp; Pro: <a href="mailto:tiya085@gmail.com" style="color: var(--lime);">tiya085@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Pro Purchase Modal -->
+  <div id="pro-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pro-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="pro-modal-title">Pesan / Aktivasi HookLens Pro</h3>
+        <button id="pro-modal-close" class="modal-close" type="button" aria-label="Tutup dialog">&times;</button>
+      </div>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Untuk keamanan kuota, aktivasi paket Pro (<strong>Rp 49.000 / bulan</strong>) diverifikasi langsung oleh admin dan terikat ke akun Google Anda.
+      </p>
+      <div id="pro-order-summary" class="order-summary"></div>
+      <div class="modal-actions">
+        <a id="pro-email-link" class="btn btn-primary" href="mailto:tiya085@gmail.com">
+          Kirim Pesanan via Email
+        </a>
+        <button id="pro-copy-btn" class="btn btn-outline" type="button">
+          Salin Format Pesanan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
