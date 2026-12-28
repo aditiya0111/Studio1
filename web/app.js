@@ -95,12 +95,12 @@ function applyReleaseMetadata(meta) {
 }
 
 async function loadLatestVersion() {
+  let baseMeta = {};
   try {
     const res = await fetch(`./version.json?ts=${Date.now()}`, { cache: "no-store" });
     if (res.ok) {
-      const data = await res.json();
-      applyReleaseMetadata(data);
-      return;
+      baseMeta = await res.json();
+      applyReleaseMetadata(baseMeta);
     }
   } catch {
     // Fallback to GitHub Releases API below
@@ -113,16 +113,16 @@ async function loadLatestVersion() {
     if (!ghRes.ok) return;
     const rel = await ghRes.json();
     const apkAsset = (rel.assets || []).find((a) => a.name && a.name.endsWith(".apk"));
-    applyReleaseMetadata({
-      versionName: (rel.tag_name || "1.0").replace(/^v/, ""),
-      versionCode: rel.id || 1,
-      apkUrl: apkAsset ? apkAsset.browser_download_url : HOOKLENS_CONFIG.defaultApkUrl,
-      apkSize: apkAsset ? `~${Math.max(1, Math.round(apkAsset.size / (1024 * 1024)))} MB` : "~20 MB",
-      releaseNotes: rel.body || rel.name || "Rilis terbaru dari GitHub.",
-      updatedAt: rel.published_at || new Date().toISOString(),
-    });
+    if (apkAsset) {
+      applyReleaseMetadata({
+        ...baseMeta,
+        apkUrl: apkAsset.browser_download_url,
+        apkSize: `~${Math.max(1, (apkAsset.size / (1024 * 1024)).toFixed(1))} MB`,
+        updatedAt: baseMeta.updatedAt || rel.published_at || new Date().toISOString(),
+      });
+    }
   } catch {
-    // Keep default HTML labels if offline
+    // Keep loaded metadata or defaults if offline
   }
 }
 

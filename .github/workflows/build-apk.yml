@@ -16,16 +16,57 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-debug-apk:
-    name: Build APK & Publish Release
+  deploy-web:
+    name: Deploy HookLens Website
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    outputs:
-      version_name: ${{ steps.meta.outputs.version_name }}
-      version_code: ${{ steps.meta.outputs.version_code }}
-      apk_size: ${{ steps.meta.outputs.apk_size }}
-      updated_at: ${{ steps.meta.outputs.updated_at }}
-      commit_msg: ${{ steps.meta.outputs.commit_msg }}
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate live web/version.json
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          VERSION_NAME=$(grep -oE 'versionName[[:space:]]*=[[:space:]]*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/' || true)
+          VERSION_CODE=$(grep -oE 'versionCode[[:space:]]*=[[:space:]]*[0-9]+' app/build.gradle.kts | head -n1 | sed -E 's/.*=[[:space:]]*([0-9]+)/\1/' || true)
+          VERSION_NAME=${VERSION_NAME:-1.0}
+          VERSION_CODE=${VERSION_CODE:-1}
+          NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          SAFE_MSG=$(printf '%s' "${COMMIT_MSG:-Pembaruan otomatis HookLens}" | head -n1 | cut -c1-160)
+          SHORT_SHA=$(printf '%s' "$SHA" | cut -c1-7)
+          jq -n \
+            --arg appName "HookLens" \
+            --arg versionName "$VERSION_NAME" \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg minAndroid "Android 7.0 (API 24)" \
+            --arg apkSize "~20 MB" \
+            --arg apkUrl "https://github.com/${REPO}/releases/latest/download/HookLens-debug.apk" \
+            --arg releaseNotes "$SAFE_MSG" \
+            --arg commitSha "$SHORT_SHA" \
+            --arg updatedAt "$NOW" \
+            '{appName:$appName,versionName:$versionName,versionCode:$versionCode,minAndroid:$minAndroid,apkSize:$apkSize,apkUrl:$apkUrl,releaseNotes:$releaseNotes,commitSha:$commitSha,updatedAt:$updatedAt}' > web/version.json
+          cat web/version.json
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  build-debug-apk:
+    name: Build HookLens APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -37,8 +78,24 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Prepare Android SDK and accept licenses
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER=""
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          else
+            FOUND=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n1 || true)
+            SDKMANAGER="$FOUND"
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" --list_installed | head -n 20 || true
+          else
+            echo "sdkmanager not found, relying on Gradle auto-provisioning"
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -65,27 +122,25 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon --no-configuration-cache
 
-      - name: Prepare APK and release metadata
+      - name: Prepare APK metadata
         id: meta
         env:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           mkdir -p dist-apk
           cp app/build/outputs/apk/debug/app-debug.apk dist-apk/HookLens-debug.apk
-          VERSION_NAME=$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/')
-          VERSION_CODE=$(grep -oE 'versionCode\s*=\s*[0-9]+' app/build.gradle.kts | head -n1 | sed -E 's/.*=\s*([0-9]+)/\1/')
+          VERSION_NAME=$(grep -oE 'versionName[[:space:]]*=[[:space:]]*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/' || true)
+          VERSION_CODE=$(grep -oE 'versionCode[[:space:]]*=[[:space:]]*[0-9]+' app/build.gradle.kts | head -n1 | sed -E 's/.*=[[:space:]]*([0-9]+)/\1/' || true)
           VERSION_NAME=${VERSION_NAME:-1.0}
           VERSION_CODE=${VERSION_CODE:-1}
           BYTES=$(wc -c < dist-apk/HookLens-debug.apk)
-          MB=$(python3 -c "print(f'~{max(1, round($BYTES / 1048576, 1))} MB')")
-          NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          MB=$(awk -v b="$BYTES" 'BEGIN { printf "~%.1f MB", (b / 1048576) }')
           SAFE_MSG=$(printf '%s' "${COMMIT_MSG:-Pembaruan otomatis HookLens}" | head -n1 | cut -c1-160)
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "apk_size=$MB" >> "$GITHUB_OUTPUT"
-          echo "updated_at=$NOW" >> "$GITHUB_OUTPUT"
           echo "commit_msg=$SAFE_MSG" >> "$GITHUB_OUTPUT"
           ls -lh dist-apk/HookLens-debug.apk
 
@@ -109,53 +164,3 @@ jobs:
             - Perubahan: ${{ steps.meta.outputs.commit_msg }}
           files: dist-apk/HookLens-debug.apk
           make_latest: true
-
-  deploy-web:
-    name: Deploy HookLens Website to GitHub Pages
-    needs: build-debug-apk
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Generate live web/version.json
-        env:
-          VERSION_NAME: ${{ needs.build-debug-apk.outputs.version_name }}
-          VERSION_CODE: ${{ needs.build-debug-apk.outputs.version_code }}
-          APK_SIZE: ${{ needs.build-debug-apk.outputs.apk_size }}
-          UPDATED_AT: ${{ needs.build-debug-apk.outputs.updated_at }}
-          COMMIT_MSG: ${{ needs.build-debug-apk.outputs.commit_msg }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          repo = os.environ["REPO"]
-          payload = {
-              "appName": "HookLens",
-              "versionName": os.environ["VERSION_NAME"] or "1.0",
-              "versionCode": int(os.environ["VERSION_CODE"] or "1"),
-              "minAndroid": "Android 7.0 (API 24)",
-              "apkSize": os.environ["APK_SIZE"] or "~20 MB",
-              "apkUrl": f"https://github.com/{repo}/releases/latest/download/HookLens-debug.apk",
-              "releaseNotes": os.environ["COMMIT_MSG"] or "Pembaruan otomatis HookLens.",
-              "commitSha": os.environ["SHA"][:7],
-              "updatedAt": os.environ["UPDATED_AT"],
-          }
-          with open("web/version.json", "w", encoding="utf-8") as f:
-              json.dump(payload, f, ensure_ascii=False, indent=2)
-          print("Generated web/version.json:", payload)
-          PY
-
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
