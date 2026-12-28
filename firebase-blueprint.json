@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "UserQuotaProfile": {
+      "title": "UserQuotaProfile",
+      "description": "Profil akun Google dan kuota analisa produk harian per pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID pemilik dokumen."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama tampilan akun Google."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email akun Google pengguna (PII, hanya dapat dibaca oleh pemilik)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "URL foto profil Google opsional."
+        },
+        "dailyLimit": {
+          "type": "integer",
+          "description": "Batas analisa harian per pengguna (default 5, tidak dapat dinaikkan oleh klien)."
+        },
+        "usedToday": {
+          "type": "integer",
+          "description": "Jumlah analisa yang telah dipakai pada tanggal lastQuotaDate."
+        },
+        "totalAnalyses": {
+          "type": "integer",
+          "description": "Total kumulatif analisa yang berhasil dilakukan pengguna."
+        },
+        "lastQuotaDate": {
+          "type": "string",
+          "description": "Tanggal UTC dalam format yyyy-MM-dd untuk reset kuota harian."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil dari FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil terakhir dari FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "dailyLimit",
+        "usedToday",
+        "totalAnalyses",
+        "lastQuotaDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductAnalysis": {
+      "title": "ProductAnalysis",
+      "description": "Hasil analisa foto produk affiliate, hook, masalah, solusi, CTR, dan naskah voiceover MP3.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID pemilik hasil analisa."
+        },
+        "productName": {
+          "type": "string",
+          "description": "Nama atau jenis produk yang terdeteksi."
+        },
+        "category": {
+          "type": "string",
+          "description": "Kategori produk affiliate."
+        },
+        "visualScore": {
+          "type": "integer",
+          "description": "Skor efektivitas visual produk (0-100)."
+        },
+        "lightingScore": {
+          "type": "integer",
+          "description": "Skor pencahayaan foto (0-100)."
+        },
+        "compositionScore": {
+          "type": "integer",
+          "description": "Skor komposisi framing foto (0-100)."
+        },
+        "trustScore": {
+          "type": "integer",
+          "description": "Skor daya tarik dan kepercayaan pembeli (0-100)."
+        },
+        "ctrPotential": {
+          "type": "string",
+          "description": "Estimasi potensi CTR (mis. 4.2% - 5.6%)."
+        },
+        "visualSummary": {
+          "type": "string",
+          "description": "Ringkasan analisa visual foto produk."
+        },
+        "visualHighlights": {
+          "type": "array",
+          "description": "Poin keunggulan & saran optimasi visual (maks 6 item)."
+        },
+        "targetAudience": {
+          "type": "string",
+          "description": "Target audiens ideal untuk promosi affiliate."
+        },
+        "hooks": {
+          "type": "array",
+          "description": "Pilihan hook 3 detik pertama yang menarik perhatian (1-5 item)."
+        },
+        "problemStatement": {
+          "type": "string",
+          "description": "Masalah utama audiens yang diselesaikan produk."
+        },
+        "solutionStatement": {
+          "type": "string",
+          "description": "Solusi dan nilai jual utama produk."
+        },
+        "ctrHeadline": {
+          "type": "string",
+          "description": "Teks headline overlay untuk meningkatkan CTR."
+        },
+        "ctaButtonText": {
+          "type": "string",
+          "description": "Teks ajakan bertindak (CTA) menuju tautan affiliate."
+        },
+        "voiceoverScript": {
+          "type": "string",
+          "description": "Naskah voiceover pendek untuk diekspor menjadi file audio MP3."
+        },
+        "demoCaptions": {
+          "type": "array",
+          "description": "Teks subtitle berurutan untuk simulasi video demonstrasi real-time (1-6 item)."
+        },
+        "mp3Filename": {
+          "type": "string",
+          "description": "Nama file MP3 terakhir yang diunduh (opsional)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan analisa dari FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan analisa terakhir dari FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "productName",
+        "category",
+        "visualScore",
+        "lightingScore",
+        "compositionScore",
+        "trustScore",
+        "ctrPotential",
+        "visualSummary",
+        "visualHighlights",
+        "targetAudience",
+        "hooks",
+        "problemStatement",
+        "solutionStatement",
+        "ctrHeadline",
+        "ctaButtonText",
+        "voiceoverScript",
+        "demoCaptions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppVersionConfig": {
+      "title": "AppVersionConfig",
+      "description": "Konfigurasi versi aplikasi remote (read-only bagi pengguna) untuk memicu notifikasi atau kewajiban update otomatis.",
+      "type": "object",
+      "properties": {
+        "latestVersionCode": {
+          "type": "integer",
+          "description": "Kode versi terbaru aplikasi yang tersedia di Play Store."
+        },
+        "minSupportedVersionCode": {
+          "type": "integer",
+          "description": "Kode versi minimum yang masih diizinkan berjalan."
+        },
+        "latestVersionName": {
+          "type": "string",
+          "description": "Label versi terbaru (mis. 1.1.0)."
+        },
+        "releaseNotes": {
+          "type": "string",
+          "description": "Ringkasan fitur/perbaikan pada versi terbaru."
+        },
+        "playStoreUrl": {
+          "type": "string",
+          "description": "URL opsional halaman Google Play Store aplikasi."
+        }
+      },
+      "required": [
+        "latestVersionCode",
+        "minSupportedVersionCode",
+        "latestVersionName",
+        "releaseNotes"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserQuotaProfile" },
+      "description": "Dokumen profil pengguna Google dan kuota analisa harian yang terisolasi per UID."
+    },
+    "/users/{userId}/analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/ProductAnalysis" },
+      "description": "Riwayat hasil analisa foto produk milik pengguna terkait."
+    },
+    "/app_config/version": {
+      "schema": { "$ref": "#/entities/AppVersionConfig" },
+      "description": "Konfigurasi versi aplikasi read-only untuk pemeriksaan pembaruan otomatis."
+    }
+  }
+}

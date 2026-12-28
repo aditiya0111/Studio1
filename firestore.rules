@@ -1,0 +1,214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidQuotaDate(dateStr) {
+      return dateStr is string && dateStr.size() == 10 && dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidScore(val) {
+      return val is int && val >= 0 && val <= 100;
+    }
+
+    function isValidStringList(items, minSize, maxSize) {
+      return items is list &&
+        items.size() >= minSize &&
+        items.size() <= maxSize &&
+        (items.size() == 0 || (items[0] is string && items[0].size() <= 500));
+    }
+
+    function isValidUserQuotaProfile(data) {
+      return data.userId is string &&
+        data.userId.size() > 0 &&
+        data.userId.size() <= 128 &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 100 &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 150 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 600)) &&
+        data.dailyLimit is int &&
+        data.dailyLimit >= 1 &&
+        data.dailyLimit <= 5 &&
+        data.usedToday is int &&
+        data.usedToday >= 0 &&
+        data.usedToday <= data.dailyLimit &&
+        data.totalAnalyses is int &&
+        data.totalAnalyses >= 0 &&
+        data.totalAnalyses <= 100000 &&
+        isValidQuotaDate(data.lastQuotaDate) &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidProductAnalysis(data) {
+      return data.userId is string &&
+        data.userId.size() > 0 &&
+        data.userId.size() <= 128 &&
+        data.productName is string &&
+        data.productName.size() >= 1 &&
+        data.productName.size() <= 120 &&
+        data.category is string &&
+        data.category.size() >= 1 &&
+        data.category.size() <= 60 &&
+        isValidScore(data.visualScore) &&
+        isValidScore(data.lightingScore) &&
+        isValidScore(data.compositionScore) &&
+        isValidScore(data.trustScore) &&
+        data.ctrPotential is string &&
+        data.ctrPotential.size() >= 1 &&
+        data.ctrPotential.size() <= 40 &&
+        data.visualSummary is string &&
+        data.visualSummary.size() >= 1 &&
+        data.visualSummary.size() <= 1000 &&
+        isValidStringList(data.visualHighlights, 0, 6) &&
+        data.targetAudience is string &&
+        data.targetAudience.size() >= 1 &&
+        data.targetAudience.size() <= 300 &&
+        isValidStringList(data.hooks, 1, 5) &&
+        data.problemStatement is string &&
+        data.problemStatement.size() >= 1 &&
+        data.problemStatement.size() <= 600 &&
+        data.solutionStatement is string &&
+        data.solutionStatement.size() >= 1 &&
+        data.solutionStatement.size() <= 600 &&
+        data.ctrHeadline is string &&
+        data.ctrHeadline.size() >= 1 &&
+        data.ctrHeadline.size() <= 180 &&
+        data.ctaButtonText is string &&
+        data.ctaButtonText.size() >= 1 &&
+        data.ctaButtonText.size() <= 80 &&
+        data.voiceoverScript is string &&
+        data.voiceoverScript.size() >= 1 &&
+        data.voiceoverScript.size() <= 2000 &&
+        isValidStringList(data.demoCaptions, 1, 6) &&
+        (!('mp3Filename' in data) || (data.mp3Filename is string && data.mp3Filename.size() <= 160)) &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isProfileRefreshAction() {
+      return incoming().diff(existing()).affectedKeys()
+        .hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+    }
+
+    function isQuotaConsumeAction() {
+      return incoming().diff(existing()).affectedKeys()
+        .hasOnly(['usedToday', 'totalAnalyses', 'lastQuotaDate', 'updatedAt']) &&
+        incoming().totalAnalyses == existing().totalAnalyses + 1 &&
+        (
+          (incoming().lastQuotaDate == existing().lastQuotaDate &&
+            incoming().usedToday == existing().usedToday + 1) ||
+          (incoming().lastQuotaDate > existing().lastQuotaDate &&
+            incoming().usedToday == 1)
+        );
+    }
+
+    // Per-user Google profile and daily quota document (PII isolated to owner only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().dailyLimit == 5 &&
+        incoming().usedToday == 0 &&
+        incoming().totalAnalyses == 0 &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'email', 'dailyLimit',
+          'usedToday', 'totalAnalyses', 'lastQuotaDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoUrl', 'dailyLimit',
+          'usedToday', 'totalAnalyses', 'lastQuotaDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserQuotaProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserQuotaProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().dailyLimit == existing().dailyLimit &&
+        incoming().createdAt == existing().createdAt &&
+        (isProfileRefreshAction() || isQuotaConsumeAction());
+
+      allow delete: if false;
+
+      // Per-user saved affiliate product analyses
+      match /analyses/{analysisId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(analysisId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(analysisId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll([
+            'userId', 'productName', 'category',
+            'visualScore', 'lightingScore', 'compositionScore', 'trustScore',
+            'ctrPotential', 'visualSummary', 'visualHighlights',
+            'targetAudience', 'hooks', 'problemStatement', 'solutionStatement',
+            'ctrHeadline', 'ctaButtonText', 'voiceoverScript', 'demoCaptions',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'productName', 'category',
+            'visualScore', 'lightingScore', 'compositionScore', 'trustScore',
+            'ctrPotential', 'visualSummary', 'visualHighlights',
+            'targetAudience', 'hooks', 'problemStatement', 'solutionStatement',
+            'ctrHeadline', 'ctaButtonText', 'voiceoverScript', 'demoCaptions',
+            'mp3Filename', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidProductAnalysis(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(analysisId) &&
+          isValidProductAnalysis(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['mp3Filename', 'productName', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(analysisId);
+      }
+    }
+
+    // Remote app version config for automatic update checks (admin-managed in Firebase Console; read-only for signed-in users)
+    match /app_config/version {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+  }
+}

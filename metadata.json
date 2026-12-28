@@ -1,0 +1,6 @@
+{
+  "name": "HookLens",
+  "description": "Analisa foto produk affiliate untuk menghasilkan hook, masalah, solusi, strategi CTR, simulasi video demo real-time, dan unduhan voiceover MP3 dengan kuota per akun Google.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
